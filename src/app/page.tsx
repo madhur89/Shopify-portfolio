@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, useMotionValue, useSpring } from "framer-motion";
 
 type Experience = {
   company: string;
@@ -18,6 +19,8 @@ type Project = {
   description: string;
   url?: string;
 };
+
+type ProjectFilter = "All" | "Shopify" | "WordPress";
 
 const experiences: Experience[] = [
   {
@@ -191,9 +194,84 @@ const fadeUp: any = {
   }),
 };
 
+function ArtisticCursor() {
+  const cursorX = useMotionValue(0);
+  const cursorY = useMotionValue(0);
+
+  const springX = useSpring(cursorX, { stiffness: 300, damping: 40 });
+  const springY = useSpring(cursorY, { stiffness: 300, damping: 40 });
+
+  const trailX = useSpring(cursorX, { stiffness: 120, damping: 18 });
+  const trailY = useSpring(cursorY, { stiffness: 120, damping: 18 });
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const isCoarse = window.matchMedia("(pointer: coarse)").matches;
+    if (isCoarse) return;
+
+    const move = (event: MouseEvent) => {
+      cursorX.set(event.clientX);
+      cursorY.set(event.clientY);
+    };
+
+    window.addEventListener("mousemove", move);
+    return () => window.removeEventListener("mousemove", move);
+  }, [cursorX, cursorY]);
+
+  return (
+    <>
+      <motion.div
+        className="pointer-events-none fixed left-0 top-0 z-40 hidden h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-400 md:block"
+        style={{ x: springX, y: springY }}
+      />
+      <motion.div
+        className="pointer-events-none fixed left-0 top-0 z-40 hidden h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border border-emerald-400/60 md:block"
+        style={{ x: trailX, y: trailY }}
+      />
+    </>
+  );
+}
+
 export default function Home() {
+  const [projectFilter, setProjectFilter] = useState<ProjectFilter>("All");
+
+  const filteredProjects = projects.filter((project) => {
+    if (projectFilter === "All") return true;
+    if (projectFilter === "Shopify") return project.stack.includes("Shopify");
+    if (projectFilter === "WordPress")
+      return project.stack.includes("WordPress");
+    return true;
+  });
+
+  const brandNames = Array.from(new Set(projects.map((p) => p.name)));
+
   return (
     <div className="relative min-h-screen overflow-hidden bg-linear-to-b from-zinc-950 via-black to-zinc-900 text-zinc-50">
+      <ArtisticCursor />
+      {/* Top navigation */}
+      <header className="sticky top-0 z-30 border-b border-zinc-900/70 bg-black/60 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-center px-6 py-3 md:px-10 lg:px-16">
+          <nav className="flex items-center gap-4 rounded-full border border-zinc-800/80 bg-zinc-950/70 px-4 py-1.5 text-xs font-medium text-zinc-300 shadow-[0_18px_45px_rgba(0,0,0,0.65)] backdrop-blur-xl md:gap-6">
+            {[
+              { href: "#education", label: "Education" },
+              { href: "#experience", label: "Experience" },
+              { href: "#projects", label: "Projects" },
+              { href: "#skills", label: "Skills" },
+              { href: "#contact", label: "Contact" },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="group relative inline-flex items-center gap-1 px-1.5 py-0.5 hover:text-emerald-300"
+              >
+                <span>{item.label}</span>
+                <span className="absolute -bottom-1 left-2 h-px w-0 bg-linear-to-r from-emerald-400 to-sky-400 transition-all group-hover:w-[calc(100%-1rem)]" />
+              </Link>
+            ))}
+          </nav>
+        </div>
+      </header>
+
       {/* Orbital background */}
       <div className="pointer-events-none absolute inset-0 -z-10">
         <motion.div
@@ -223,7 +301,10 @@ export default function Home() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.12),transparent_55%),radial-gradient(circle_at_bottom,rgba(59,130,246,0.18),transparent_55%)]" />
       </div>
 
-      <main className="relative mx-auto flex min-h-screen max-w-6xl flex-col gap-20 px-6 py-10 md:px-10 lg:px-16 lg:py-16">
+      <main
+        id="top"
+        className="relative mx-auto flex min-h-screen max-w-6xl flex-col gap-20 px-6 py-10 md:px-10 lg:px-16 lg:py-16"
+      >
         {/* Hero */}
         <section className="grid gap-10 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-center">
           <div className="space-y-8">
@@ -396,14 +477,69 @@ export default function Home() {
           </div>
         </Section>
 
+        {/* Brands */}
+        <Section
+          id="brands"
+          title="Brands I’ve shipped for"
+          eyebrow="From footwear to fitness"
+        >
+          <motion.div
+            className="relative overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/60 p-4 shadow-[0_18px_60px_rgba(0,0,0,0.7)]"
+            variants={fadeUp}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, margin: "-10%" }}
+          >
+            <div className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-linear-to-r from-zinc-900 to-transparent" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-linear-to-l from-zinc-900 to-transparent" />
+            <motion.div
+              className="flex gap-10 whitespace-nowrap"
+              animate={{ x: ["0%", "-50%"] }}
+              transition={{
+                duration: 28,
+                repeat: Infinity,
+                ease: "linear",
+              }}
+            >
+              {[...brandNames, ...brandNames].map((name, idx) => (
+                <span
+                  key={name + idx}
+                  className="text-xs font-medium uppercase tracking-[0.24em] text-zinc-300"
+                >
+                  {name}
+                </span>
+              ))}
+            </motion.div>
+          </motion.div>
+        </Section>
+
         {/* Projects */}
         <Section
           id="projects"
           title="Client storefronts & sites"
           eyebrow="Shipped to production"
         >
+          <div className="mb-4 flex flex-wrap gap-2 text-xs">
+            {(["All", "Shopify", "WordPress"] as ProjectFilter[]).map(
+              (filter) => (
+                <button
+                  key={filter}
+                  type="button"
+                  onClick={() => setProjectFilter(filter)}
+                  className={`rounded-full border px-3 py-1 transition ${
+                    projectFilter === filter
+                      ? "border-emerald-400 bg-emerald-500/20 text-emerald-200"
+                      : "border-zinc-700/80 bg-zinc-900/60 text-zinc-300 hover:border-emerald-400/60 hover:text-emerald-200"
+                  }`}
+                >
+                  {filter === "All" ? "All projects" : filter}
+                </button>
+              )
+            )}
+          </div>
+
           <div className="grid gap-6 md:grid-cols-2">
-            {projects.map((project, idx) => (
+            {filteredProjects.map((project, idx) => (
               <motion.article
                 key={project.name}
                 className="group relative overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/60 p-5 shadow-[0_18px_60px_rgba(0,0,0,0.7)] backdrop-blur-xl transition hover:-translate-y-1 hover:border-emerald-500/60 hover:shadow-emerald-500/25"
